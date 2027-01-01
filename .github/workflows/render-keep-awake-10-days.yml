@@ -1,0 +1,28 @@
+name: Keep Render API awake for 10 days
+
+on:
+  schedule:
+    - cron: "7,17,27,37,47,57 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  keep-awake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ping the Render health endpoint and stop after 10 days
+        env:
+          GH_TOKEN: ${{ github.token }}
+          END_AT: "2027-01-11T18:09:13Z"
+          HEALTH_URL: "https://fileshure-company-search-api.onrender.com/api/health"
+        run: |
+          now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          if [[ "$now" > "$END_AT" ]]; then
+            gh api --method PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/render-keep-awake-10-days.yml/disable"
+            exit 0
+          fi
+
+          curl --fail --silent --show-error --max-time 40 --retry 2 --retry-delay 3 "$HEALTH_URL"
