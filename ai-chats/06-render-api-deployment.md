@@ -18,3 +18,31 @@ To make deployments more reproducible:
 The existing health endpoint returns `status: "ok"` and the indexed company count after querying the search service. Render considers an HTTP check successful when it gets a 2xx or 3xx response within five seconds, so the expected healthy result is HTTP 200 with a nonzero `indexedCompanies` count. [Render health checks](https://render.com/docs/health-checks)
 
 Startup logs should make the sequence clear: the selected Node version, successful dependency installation including `better-sqlite3`, then either “Initialized SQLite database…” or “Loaded existing SQLite database…” with the expected company count, followed by the API listening message. The current app logs the database outcome and listening port, but not Node’s version; check Render’s build output for the runtime version, or add an explicit startup version log later if you want it visible in runtime logs.
+
+## Data flow and code reference
+
+The server opens SQLite, seeds if needed, builds the search index, creates the Express app, then listens on the configured port. Render polls the health route declared in `render.yaml`.
+
+```js
+// backend/src/server.js
+function start() {
+  const db = getDatabase();
+  const seedResult = seedDatabase(db, config.csvPath);
+  const searchService = new SearchService(db);
+  const app = createApp(searchService);
+  const server = app.listen(config.port);
+  // Register SIGINT/SIGTERM handlers to close the server and database.
+}
+
+// Inside createApp(searchService):
+app.get('/api/health', (_req, res) => {
+  const filters = searchService.getFilters();
+  res.json({
+    status: 'ok',
+    service: 'filesure-company-search-api',
+    indexedCompanies: filters.summary.totalCompanies,
+  });
+});
+```
+
+
