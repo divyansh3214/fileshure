@@ -15,3 +15,29 @@ The FileSure frontend is a Vite SPA in the frontend directory and is deployed on
 - Verify `/api/health` on Render, then check the deployed frontend’s API-backed search and a nested page refresh to confirm the SPA rewrite works.
 
 For local development, leave `VITE_API_URL` empty: Vite proxies `/api` to `http://localhost:5000`. The rewrite rules send all paths to `index.html`; if adding serverless API routes on Vercel later, review that catch-all rewrite so it does not intercept them.
+
+## Data flow and code reference
+
+Vite reads `VITE_API_URL` at build time. The API module appends the search path and query parameters, while the Vercel config publishes the built SPA and rewrites browser routes to its entry point.
+
+```js
+// frontend/src/api/companies.js
+const rawBaseUrl = import.meta.env.VITE_API_URL || '';
+const API_BASE = rawBaseUrl.replace(/\/+$/, '');
+
+export function searchCompanies(params, signal) {
+  return fetchJson(buildUrl('/api/companies/search', params), { signal });
+}
+```
+
+```json
+// vercel.json
+{
+  "installCommand": "npm install --prefix frontend",
+  "buildCommand": "npm run build --prefix frontend",
+  "outputDirectory": "frontend/dist",
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+}
+```
+
+
