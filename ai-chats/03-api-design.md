@@ -17,3 +17,29 @@ I’d make three small consistency improvements:
 - **Keep the search alias only if it serves a caller.** `/api/companies` and `/api/companies/search` currently return the same shape. The frontend uses `/search`; keeping both is fine for compatibility, but otherwise one documented path is easier to maintain.
 
 I’d leave pagination and diagnostics nested in the search response: the UI consumes both, and their separation from `results` is clear. The detail lookup’s `{ error, company_number }` 404 and the global handler’s `{ error, path }` 404 serve different cases, so I wouldn’t change them absent a frontend need.
+
+## Data flow and code reference
+
+The frontend API helper calls the Express router; the route delegates to the shared search service and returns its response. Company details use the CIN route and return a 404 when the service has no record.
+
+```js
+// backend/src/routes/companies.js
+router.get('/search', (req, res) => {
+  const result = searchService.search(req.query);
+  res.json(result);
+});
+
+router.get('/:companyNumber', (req, res) => {
+  const found = searchService.getCompanyByNumber(req.params.companyNumber);
+  if (!found) {
+    res.status(404).json({
+      error: 'Company not found',
+      company_number: req.params.companyNumber,
+    });
+    return;
+  }
+  res.json(found);
+});
+```
+
+
