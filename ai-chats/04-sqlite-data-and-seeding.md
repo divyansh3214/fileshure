@@ -24,6 +24,12 @@ A Render disk is attached to one service instance, so this approach doesn’t su
 
 One growth concern is separate from SQLite storage: `SearchService` loads every row into memory for Fuse.js at startup, and search fetches all rows matching filters before ranking and paginating in application code. That will likely become the scaling limit before the database file itself does. For a substantially larger dataset, plan to move filtering, ranking candidates, and pagination toward indexed database queries and benchmark the search behavior at realistic sizes.
 
+## Follow-up: check the CSV import path
+
+**User:** Check whether startup loads the company CSV correctly and whether a restart overwrites an existing database. Explain the behavior before suggesting a data refresh.
+
+**Assistant:** Startup seeds only when the table is empty. A populated database is left as-is unless the seeder runs with `force`; the CSV import and upserts run in a transaction. That means a changed CSV does not refresh a persistent database automatically. Use a deliberate, versioned import or an explicit reseed when updating source data.
+
 ## Data flow and code reference
 
 At startup, `seedDatabase()` skips a populated database unless forced; otherwise it reads the CSV, normalizes names, and runs the upserts in a SQLite transaction. This excerpt is from `backend/src/db/seed.js`:
