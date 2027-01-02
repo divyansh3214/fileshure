@@ -61,6 +61,12 @@ Use a small labeled set with the expected top result, tier, and field. Include t
 
 Existing tests already cover normalization, full-CIN exact match, previous-name matching, a typo, filters, invalid punctuation, and unmatched full CIN in [searchService.test.js](/C:/Users/divya/Desktop/fileshure/backend/src/services/searchService.test.js).
 
+## Follow-up: check whether search matching works
+
+**User:** Check whether the current feature works for an exact CIN, a current company name, a former name, and a typo. Tell me what the code does in each case and call out any real gap.
+
+**Assistant:** The exact CIN and deterministic current/former-name checks are evaluated before fuzzy results. A typo can fall through to Fuse.js. One gap remains: Fuse returns up to 200 global hits, and `rankCandidates()` filters those against the SQL candidate set afterward. A valid fuzzy hit can be missed when it falls outside that cutoff. Fixing that requires searching the filtered subset or changing candidate generation; the excerpt below shows the current flow, not a fix for that gap.
+
 ## Data flow and code reference
 
 `processQuery()` normalizes the text, then `rankCandidates()` checks deterministic matches before adding eligible Fuse hits and sorting them. This excerpt is from `backend/src/services/rankingEngine.js`:
