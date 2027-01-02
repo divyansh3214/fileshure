@@ -84,7 +84,17 @@ for (const fuseHit of fuseResults) {
   const company = fuseHit.item;
   if (!allowedIds.has(company.company_number)) continue;
   if (rankedMap.has(company.company_number)) continue;
-  // Convert the Fuse result into the public fuzzy-match record.
+  const field = getBestFuseField(fuseHit);
+  const score = toFuzzyScore(fuseHit.score, field);
+  rankedMap.set(
+    company.company_number,
+    toPublicCompany(company, {
+      tier: 'fuzzy',
+      field,
+      score,
+      fuseScore: Number((fuseHit.score ?? 0).toFixed(3)),
+    })
+  );
 }
 ```
 
