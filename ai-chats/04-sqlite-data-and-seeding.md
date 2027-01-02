@@ -23,3 +23,33 @@ For the current single-instance, read-heavy app, SQLite can remain a reasonable 
 A Render disk is attached to one service instance, so this approach doesn’t support scaling the API to multiple instances; Render also notes that disk-backed deploys have a brief interruption. If you need multiple instances, higher write concurrency, or more robust managed backups, move the records to managed PostgreSQL and adapt the search layer.
 
 One growth concern is separate from SQLite storage: `SearchService` loads every row into memory for Fuse.js at startup, and search fetches all rows matching filters before ranking and paginating in application code. That will likely become the scaling limit before the database file itself does. For a substantially larger dataset, plan to move filtering, ranking candidates, and pagination toward indexed database queries and benchmark the search behavior at realistic sizes.
+
+## Data flow and code reference
+
+At startup, `seedDatabase()` skips a populated database unless forced; otherwise it reads the CSV, normalizes names, and runs the upserts in a SQLite transaction. This excerpt is from `backend/src/db/seed.js`:
+
+```js
+const existing = db.prepare('SELECT COUNT(*) AS count FROM companies').get().count;
+if (existing > 0 && !force) return { seeded: false, count: existing };
+
+const content = fs.readFileSync(csvPath, 'utf-8');
+const records = parseCsvRecords(content);
+
+const insertMany = db.transaction((rows) => {
+  if (force) db.prepare('DELETE FROM companies').run();
+  for (const row of rows) {
+    const normalizedName = normalizeText(row.name);
+    const normalizedOldName = normalizeText(row.old_name);
+    upsert.run({
+      ...row,
+      normalized_name: normalizedName,
+      normalized_old_name: normalizedOldName,
+      core_name: stripLegalSuffix(normalizedName),
+      core_old_name: stripLegalSuffix(normalizedOldName),
+    });
+  }
+});
+insertMany(records);
+```
+
+
