@@ -36,6 +36,38 @@ The frontend’s `App` debounces the query and sends query, filters, sort, and p
 
 The clearest future separation point is between **candidate retrieval** and **ranking** in `SearchService`. Keeping those responsibilities distinct will let you change the data/index strategy without rewriting the ranking logic or frontend contract.
 
+### Documentation mismatch to resolve
+
+**User:** Before we add more features, check whether the README’s description matches the actual search path.
+
+**Assistant:** There are two boundaries to keep accurate in the diagram and README. The service fetches filtered candidates from SQLite, then runs deterministic ranking, Fuse matching, totals, sorting, and page slicing in Node. Also, the Fuse index is built in memory from the database at startup. So the actual per-request order is **filter and fetch candidate rows → rank those candidates**, not “rank, then query SQLite.” I’ve drawn that source-backed order below.
+
+### Follow-up: trace a search request
+
+**User:** Trace one search from the React input through the API and back to the results. Keep the existing component boundaries and point out where each step happens.
+
+**Assistant:** `App` debounces the entered query and calls the frontend API helper. Express routes the request to `SearchService`; the service processes the query, gets filter candidates from SQLite, ranks them, and returns results plus pagination and diagnostics. The UI passes that response to results and diagnostics; a selected company can trigger a detail lookup.
+
+```text
+User
+  ↓
+React frontend (Tailwind CSS + Vite)
+  │ HTTP REST request
+  ↓
+Backend API (Node.js + Express)
+  ↓
+SearchService
+  ├─ Query processing: normalize text, expand abbreviations, detect CIN
+  ├─ Filter engine: build parameterized SQLite filters
+  │    ↓
+  │  SQLite candidate rows (seeded from backend/data/companies.csv at startup)
+  └─ Ranking engine: exact → prefix → contains → fuzzy (Fuse.js index in memory)
+       ↓
+Ranked JSON response: results + pagination + diagnostics
+  ↓
+React results, live pipeline diagnostics, and company detail modal
+```
+
 #### Code reference: frontend request and backend pipeline
 
 The following excerpts are from the current implementation. `App` supplies the query and controls, the API helper builds the request, and `SearchService` retrieves filtered candidates and ranks them.
@@ -59,10 +91,6 @@ const fuseResults = processedQuery.isFullCin
     });
 const rankedOutput = rankCandidates({ candidates, fuseResults, processedQuery, sortMode });
 ```
-
-### One documentation mismatch
-
-The README says the filter engine generates SQL filters and the search is backed by SQLite. That is accurate for filter predicates and facets, but name matching, fuzzy search, total calculation, sorting, and page slicing happen in Node. Updating that description now would make the architecture easier for the next person to reason about.
 
 Review only; no application source files changed.
 
