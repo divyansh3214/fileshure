@@ -36,8 +36,34 @@ The frontend’s `App` debounces the query and sends query, filters, sort, and p
 
 The clearest future separation point is between **candidate retrieval** and **ranking** in `SearchService`. Keeping those responsibilities distinct will let you change the data/index strategy without rewriting the ranking logic or frontend contract.
 
+#### Code reference: frontend request and backend pipeline
+
+The following excerpts are from the current implementation. `App` supplies the query and controls, the API helper builds the request, and `SearchService` retrieves filtered candidates and ranks them.
+
+```js
+// frontend/src/api/companies.js
+export function searchCompanies(params, signal) {
+  return fetchJson(buildUrl('/api/companies/search', params), { signal });
+}
+
+// backend/src/services/searchService.js
+const processedQuery = processQuery(params.q || '');
+const filters = parseFilters(params);
+const { whereSql, params: sqlParams } = buildSqlWhere(filters);
+const candidates = this.db.prepare(`SELECT company_number, name, old_name
+  FROM companies ${whereSql}`).all(...sqlParams);
+const fuseResults = processedQuery.isFullCin
+  ? []
+  : this.fuse.search(processedQuery.normalized, {
+      limit: Math.min(200, this.totalIndexed),
+    });
+const rankedOutput = rankCandidates({ candidates, fuseResults, processedQuery, sortMode });
+```
+
 ### One documentation mismatch
 
 The README says the filter engine generates SQL filters and the search is backed by SQLite. That is accurate for filter predicates and facets, but name matching, fuzzy search, total calculation, sorting, and page slicing happen in Node. Updating that description now would make the architecture easier for the next person to reason about.
 
-Review only; no files changed.
+Review only; no application source files changed.
+
+
