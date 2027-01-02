@@ -29,6 +29,12 @@ Keep row-level issues in a CSV or JSON file and print a compact summary to the c
 
 I checked `backend/data/companies.csv` read-only. It contains 600 rows with the expected columns. All rows have current name, CIN, state, incorporation date, status, and capital populated; 510 have no former name, which is valid if `old_name` is optional. The 600 CINs pass the format check and are unique, and none of the populated former names match their current names.
 
+## Follow-up: check the current records before changing seed data
+
+**User:** Check whether the current CSV has missing required values, duplicate or malformed CINs, and former names that conflict with current names. Summarize the findings so I can decide what to correct.
+
+**Assistant:** The review found 600 rows, 600 unique CINs matching the expected format, and no populated former name equal to its current name. The required fields are populated; an empty former name is allowed. The existing seeder only skips rows missing CIN or current name, so the broader checks in the proposed report are not yet enforced during import.
+
 ## Data flow and code reference
 
 The current import path parses CSV rows, skips rows without a CIN or current name, then normalizes current and former names before upserting them. This excerpt is from `backend/src/db/seed.js`; it is the import behavior, not the fuller validation report proposed above.
