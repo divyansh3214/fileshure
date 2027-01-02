@@ -60,3 +60,26 @@ Use a small labeled set with the expected top result, tier, and field. Include t
 12. Two equally good name matches with different statuses/capital → confirm the tie-break behavior is intentional.
 
 Existing tests already cover normalization, full-CIN exact match, previous-name matching, a typo, filters, invalid punctuation, and unmatched full CIN in [searchService.test.js](/C:/Users/divya/Desktop/fileshure/backend/src/services/searchService.test.js).
+
+## Data flow and code reference
+
+`processQuery()` normalizes the text, then `rankCandidates()` checks deterministic matches before adding eligible Fuse hits and sorting them. This excerpt is from `backend/src/services/rankingEngine.js`:
+
+```js
+const rankedMap = new Map();
+const allowedIds = new Set(candidates.map((c) => c.company_number));
+
+for (const company of candidates) {
+  const match = evaluateDeterministicMatch(company, processedQuery);
+  if (match) rankedMap.set(company.company_number, toPublicCompany(company, match));
+}
+
+for (const fuseHit of fuseResults) {
+  const company = fuseHit.item;
+  if (!allowedIds.has(company.company_number)) continue;
+  if (rankedMap.has(company.company_number)) continue;
+  // Convert the Fuse result into the public fuzzy-match record.
+}
+```
+
+
