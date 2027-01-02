@@ -16,6 +16,12 @@ The FileSure frontend is a Vite SPA in the frontend directory and is deployed on
 
 For local development, leave `VITE_API_URL` empty: Vite proxies `/api` to `http://localhost:5000`. The rewrite rules send all paths to `index.html`; if adding serverless API routes on Vercel later, review that catch-all rewrite so it does not intercept them.
 
+## Follow-up: check whether the deployed frontend can reach the API
+
+**User:** Check the current frontend deployment wiring. If the page loads but search fails, tell me which build setting and request path to inspect first.
+
+**Assistant:** The browser request is built in `frontend/src/api/companies.js`. Check that Vercel’s `VITE_API_URL` points to the Render API base URL without a trailing slash, then redeploy because Vite embeds the value at build time. Also verify the backend allows the deployed Vercel origin through CORS.
+
 ## Data flow and code reference
 
 Vite reads `VITE_API_URL` at build time. The API module appends the search path and query parameters, while the Vercel config publishes the built SPA and rewrites browser routes to its entry point.
