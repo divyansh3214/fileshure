@@ -19,6 +19,12 @@ The existing health endpoint returns `status: "ok"` and the indexed company coun
 
 Startup logs should make the sequence clear: the selected Node version, successful dependency installation including `better-sqlite3`, then either “Initialized SQLite database…” or “Loaded existing SQLite database…” with the expected company count, followed by the API listening message. The current app logs the database outcome and listening port, but not Node’s version; check Render’s build output for the runtime version, or add an explicit startup version log later if you want it visible in runtime logs.
 
+## Follow-up: troubleshoot a failed Render health check
+
+**User:** The API health check is failing after a restart. Trace startup in order and tell me what logs or response field would narrow down the failure.
+
+**Assistant:** Check that the service starts from the `backend` directory, installs the lockfile dependencies, opens or initializes SQLite, seeds the expected rows, builds `SearchService`, and listens on Render’s `PORT`. Then request `/api/health`; a healthy response should be HTTP 200 with `status: "ok"` and a nonzero `indexedCompanies` count. Use Render build logs for the Node and native module install steps, then runtime logs for database initialization and the listening message.
+
 ## Data flow and code reference
 
 The server opens SQLite, seeds if needed, builds the search index, creates the Express app, then listens on the configured port. Render polls the health route declared in `render.yaml`.
