@@ -23,3 +23,26 @@ Replace the base URLs below with your deployed Vercel and Render URLs. Run the c
 6. **Check CORS from the browser.** In the deployed Vercel app, run a search and verify the browser console has no CORS error. Optionally send an `OPTIONS` request to the search endpoint with `Origin: https://<your-app>.vercel.app` and confirm the response allows that origin. For a deliberate negative check, use an unrelated origin and confirm it is rejected (403). Render’s `CORS_ORIGINS` must include the production Vercel origin exactly.
 
 7. **Check cold starts.** After the service has been idle, time the first health request and the next one. The first may be slow while Render wakes; the follow-up should be faster. Confirm the app’s first search still works after wake-up. If health stays unavailable after retrying, check Render logs for startup, database seeding, or health-check failures.
+
+## Follow-up: run the production checks after a deploy
+
+**User:** Check the deployed feature end to end after a release: health, filters, exact and former-name searches, CIN lookup, and browser CORS. Give me an order that helps isolate a failure.
+
+**Assistant:** Start with `/api/health` to confirm the Render process and index are ready. Check `/api/companies/filters` next, then test current-name and former-name queries and a full CIN. Finish in the Vercel browser so CORS is exercised from the real frontend origin. If health is slow after idle, allow the free Render service to wake before diagnosing later API calls.
+
+## Data flow and code reference
+
+These PowerShell requests exercise the same health and search routes used by the checklist. Replace the API base URL with the deployed Render service URL.
+
+```powershell
+$api = 'https://<render-service>.onrender.com'
+
+$health = Invoke-RestMethod "$api/api/health"
+$search = Invoke-RestMethod "$api/api/companies/search?q=Everline%20Foods%20Pvt%20Ltd&page=1&limit=20"
+$formerNameHit = $search.results | Where-Object { $_.old_name -eq 'Everline Foods Pvt Ltd' }
+
+$health | Select-Object status, indexedCompanies
+$formerNameHit | Select-Object name, old_name, company_number, match
+```
+
+
