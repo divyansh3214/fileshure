@@ -31,3 +31,25 @@ FileSure’s React UI includes a company search box, status and state filters, a
 - Repeat key paths at browser zoom and with a screen reader, in both light and dark themes. Check visible focus indicators and text/control contrast.
 
 I based this review on the React components in `HeroSearch`, `FilterBar`, `ResultsList`, `Pagination`, `SavedDrawer`, and `CompanyDetailModal`.
+
+## Data flow and code reference
+
+The search component gives the input an accessible name and combobox role, then passes changes up to `App`, which debounces the value before requesting results. This excerpt is from `frontend/src/components/HeroSearch.jsx`:
+
+```jsx
+<input
+  ref={inputRef}
+  type="search"
+  role="combobox"
+  aria-expanded={showRecent || showSuggestions}
+  aria-autocomplete="list"
+  value={value}
+  onChange={(event) => {
+    onChange(event.target.value);
+    setIsOpen(true);
+  }}
+  aria-label="Search company name, former name, or CIN"
+/>
+```
+
+
