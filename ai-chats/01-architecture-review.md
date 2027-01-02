@@ -40,7 +40,7 @@ The clearest future separation point is between **candidate retrieval** and **ra
 
 **User:** Before we add more features, check whether the README’s description matches the actual search path.
 
-**Assistant:** There are two boundaries to keep accurate in the diagram and README. The service fetches filtered candidates from SQLite, then runs deterministic ranking, Fuse matching, totals, sorting, and page slicing in Node. Also, the Fuse index is built in memory from the database at startup. So the actual per-request order is **filter and fetch candidate rows → rank those candidates**, not “rank, then query SQLite.” I’ve drawn that source-backed order below.
+**Assistant:** There are two boundaries to keep accurate in the diagram and README. The service fetches filtered candidates from SQLite, then runs deterministic ranking, Fuse matching, totals, sorting, and page slicing in Node. Also, the Fuse index is built in memory from the database at startup. The source-backed per-request order is **filter and fetch candidate rows → rank those candidates**. I’ve drawn that order below.
 
 ### Follow-up: trace a search request
 
