@@ -16,3 +16,25 @@ FileSure has a Vercel frontend and a Render API. Review the CORS_ORIGINS and ALL
 `CORS_ORIGINS` and `ALLOW_VERCEL_PREVIEWS` are server-side policy settings, not credentials. `render.yaml` marks `CORS_ORIGINS` as `sync: false`, so configure it in Render’s environment settings. I found no API keys or other credentials in the searched configuration; if secrets are added later, keep them in Render’s secret environment settings and never use a `VITE_` prefix.
 
 CORS only controls browser access. It does not authenticate requests or prevent direct calls to the API.
+
+## Data flow and code reference
+
+The backend loads the exact allowed origins from `CORS_ORIGINS`. Each browser request’s `Origin` is checked against that list; the optional preview rule is a separate condition in `backend/src/server.js`.
+
+```js
+const configuredOrigins = process.env.CORS_ORIGINS
+  ? process.env.CORS_ORIGINS.split(',').map((origin) => origin.trim()).filter(Boolean)
+  : defaultOrigins;
+
+if (config.corsOrigins.includes('*') || config.corsOrigins.includes(origin)) {
+  callback(null, true);
+  return;
+}
+if (config.allowVercelPreviews && /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin)) {
+  callback(null, true);
+  return;
+}
+callback(new Error(`CORS origin not allowed: ${origin}`));
+```
+
+
