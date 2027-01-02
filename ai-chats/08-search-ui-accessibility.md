@@ -32,6 +32,12 @@ FileSure’s React UI includes a company search box, status and state filters, a
 
 I based this review on the React components in `HeroSearch`, `FilterBar`, `ResultsList`, `Pagination`, `SavedDrawer`, and `CompanyDetailModal`.
 
+## Follow-up: check whether search works from the keyboard
+
+**User:** Check the current search box as a user would: focus it, type a company name, move through suggestions, choose one, and clear the query. Tell me what works and what still needs an accessibility fix.
+
+**Assistant:** The field has a search label and combobox role, the `/` shortcut focuses it, and the suggestion flow is driven by `HeroSearch`. The review found that the options need stronger listbox/option relationships and active-descendant reporting for assistive technology. Keep testing Arrow, Enter, and Escape behavior after adding those semantics.
+
 ## Data flow and code reference
 
 The search component gives the input an accessible name and combobox role, then passes changes up to `App`, which debounces the value before requesting results. This excerpt is from `frontend/src/components/HeroSearch.jsx`:
