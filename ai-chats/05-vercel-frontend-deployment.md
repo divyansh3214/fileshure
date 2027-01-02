@@ -37,7 +37,6 @@ export function searchCompanies(params, signal) {
 ```
 
 ```json
-// vercel.json
 {
   "installCommand": "npm install --prefix frontend",
   "buildCommand": "npm run build --prefix frontend",
