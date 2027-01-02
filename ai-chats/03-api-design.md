@@ -18,6 +18,12 @@ I’d make three small consistency improvements:
 
 I’d leave pagination and diagnostics nested in the search response: the UI consumes both, and their separation from `results` is clear. The detail lookup’s `{ error, company_number }` 404 and the global handler’s `{ error, path }` 404 serve different cases, so I wouldn’t change them absent a frontend need.
 
+## Follow-up: connect the UI to the API contract
+
+**User:** Wire the search and detail interactions to the existing REST endpoints. Check the request and response shapes before changing the UI.
+
+**Assistant:** The API helper already requests `/api/companies/search`, and the Express route returns the `SearchService` response as JSON. The detail route takes a CIN and responds with `{ company, related }`; a missing CIN returns a JSON 404. Keep those shapes consistent with the components that consume them.
+
 ## Data flow and code reference
 
 The frontend API helper calls the Express router; the route delegates to the shared search service and returns its response. Company details use the CIN route and return a 404 when the service has no record.
