@@ -17,6 +17,12 @@ FileSure has a Vercel frontend and a Render API. Review the CORS_ORIGINS and ALL
 
 CORS only controls browser access. It does not authenticate requests or prevent direct calls to the API.
 
+## Follow-up: fix a deployed search request returning 403
+
+**User:** Search works locally but the deployed browser request gets a 403. Check the CORS path and give me the first settings to compare.
+
+**Assistant:** Compare the browser’s exact `Origin` with Render’s comma-separated `CORS_ORIGINS` values, including the scheme and hostname. Then check `ALLOW_VERCEL_PREVIEWS`: when enabled, the current code accepts any matching `*.vercel.app` origin, so a project-specific allowlist is tighter. CORS does not authenticate direct API calls.
+
 ## Data flow and code reference
 
 The backend loads the exact allowed origins from `CORS_ORIGINS`. Each browser request’s `Origin` is checked against that list; the optional preview rule is a separate condition in `backend/src/server.js`.
